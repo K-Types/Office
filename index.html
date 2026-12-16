@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="합동비서실">
+<meta name="theme-color" content="#f7f1e3">
+<title>합동비서실 · 오피스 맵</title>
+<style>
+  :root{
+    --bg:#f7f1e3; --card:#fffdf8; --floor:#efe6d5; --floor-line:#e2d5be;
+    --ink:#22242a; --muted:#6f6a61; --accent:#2c6bed; --ok:#1a8a55; --warn:#d47a00;
+    --border:#e4dccb; --shadow:0 6px 20px rgba(48,38,20,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14171f; --card:#1d222d; --floor:#191e28; --floor-line:#252c3a;
+      --ink:#f1f3f8; --muted:#9aa3b4; --accent:#6ca4ff; --ok:#4bd492; --warn:#f6a844;
+      --border:#2d3444; --shadow:0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo",sans-serif; }
+  .app{ max-width:1040px; margin:0 auto; padding:16px 14px calc(28px + env(safe-area-inset-bottom)); }
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    background:var(--card); border:1px solid var(--border); border-radius:20px;
+    padding:14px 18px; box-shadow:var(--shadow); margin-bottom:14px;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand__icon{
+    width:40px; height:40px; border-radius:13px; background:#dff1ff; color:#1c5eb8;
+    display:grid; place-items:center; font-weight:900; font-size:20px; border:2px solid #9fd0ff;
+  }
+  .brand__title{ font-size:18px; font-weight:800; letter-spacing:-.02em; }
+  .brand__sub{ font-size:12px; color:var(--muted); margin-top:2px; }
+  .status-pill{
+    display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700;
+    padding:6px 12px; border-radius:999px; background:rgba(26,138,85,.12); color:var(--ok);
+  }
+  .dot{ width:8px; height:8px; border-radius:50%; background:currentColor; animation:pulse 1.8s infinite; }
+  @keyframes pulse{ 0%,100%{ opacity:1; transform:scale(1);} 50%{ opacity:.45; transform:scale(.82);} }
+
+  .layout{ display:grid; grid-template-columns:1fr; gap:14px; }
+  @media (min-width:840px){ .layout{ grid-template-columns:1.25fr .95fr; align-items:start; } }
+
+  /* 귀여운 오피스 맵 */
+  .office-wrap{
+    background:var(--card); border:1px solid var(--border); border-radius:22px;
+    padding:14px; box-shadow:var(--shadow);
+  }
+  .office-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .office-head h2{ margin:0; font-size:15px; font-weight:800; }
+  .office-head span{ font-size:11.5px; color:var(--muted); }
+
+  .office-map{
+    position:relative; border-radius:16px; overflow:hidden; border:1.5px solid var(--border);
+    background-color:var(--floor);
+    background-image:
+      linear-gradient(to right, var(--floor-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--floor-line) 1px, transparent 1px);
+    background-size:28px 28px;
+    padding:16px 12px 18px;
+    min-height:370px;
+    display:grid;
+    grid-template-areas:
+      "left right"
+      "lounge lounge"
+      "center center";
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+  }
+
+  .zone-label{
+    font-size:10.5px; font-weight:800; color:var(--muted); letter-spacing:.04em;
+    text-transform:uppercase; margin-bottom:6px; display:flex; align-items:center; gap:5px;
+  }
+
+  .desk{
+    background:var(--card); border:2px solid var(--border); border-radius:18px;
+    padding:12px; cursor:pointer; transition:transform .15s, border-color .15s, box-shadow .15s;
+    position:relative; box-shadow:0 4px 12px rgba(0,0,0,.04);
+    text-align:left; width:100%; color:inherit; font-family:inherit;
+  }
+  .desk:hover{ transform:translateY(-2px); }
+  .desk.active{ border-color:var(--accent); box-shadow:0 0 0 3px rgba(44,107,237,.18); }
+  .desk--left{ grid-area:left; }
+  .desk--right{ grid-area:right; }
+  .desk--center{ grid-area:center; max-width:440px; justify-self:center; }
+
+  .bubble-talk{
+    display:inline-block; font-size:11px; font-weight:700; padding:4px 9px; border-radius:999px;
+    background:#eef4ff; color:#1f57c3; margin-bottom:8px; max-width:100%;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  @media (prefers-color-scheme: dark){
+    .bubble-talk{ background:rgba(108,164,255,.16); color:#99c2ff; }
+  }
+
+  .desk__row{ display:flex; align-items:center; gap:11px; }
+  .avatar{
+    width:50px; height:50px; border-radius:16px; display:grid; place-items:center;
+    flex-shrink:0; font-size:22px; font-weight:900; position:relative;
+  }
+  .avatar--myung{ background:#cdeaff; color:#124d8c; border:2px solid #8ecbff; }
+  .avatar--km1{ background:#ffe3c6; color:#8f4700; border:2px solid #ffc48a; }
+  .avatar--km3{ background:#dcf7e6; color:#11663c; border:2px solid #9be3b7; }
+  .avatar__dot{
+    position:absolute; right:-3px; bottom:-3px; width:13px; height:13px; border-radius:50%;
+    background:#21b56b; border:2.5px solid var(--card);
+  }
+  .desk__name{ font-size:14px; font-weight:800; }
+  .desk__role{ font-size:11.5px; color:var(--muted); margin-top:2px; }
+  .desk__props{ display:flex; gap:6px; margin-top:9px; flex-wrap:wrap; }
+  .prop{
+    font-size:11px; padding:3px 8px; border-radius:8px; background:var(--floor);
+    border:1px solid var(--border); font-weight:600;
+  }
+
+  .lounge{
+    grid-area:lounge; display:flex; align-items:center; justify-content:space-around; gap:10px;
+    background:rgba(255,255,255,.55); border:1.5px dashed var(--border); border-radius:16px; padding:10px 12px;
+    font-size:12px; color:var(--muted); flex-wrap:wrap;
+  }
+  @media (prefers-color-scheme: dark){ .lounge{ background:rgba(255,255,255,.03); } }
+  .lounge__item{ display:flex; align-items:center; gap:6px; font-weight:700; }
+
+  /* 상세 패널 */
+  .panel{
+    background:var(--card); border:1px solid var(--border); border-radius:22px;
+    padding:16px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:12px;
+  }
+  .panel__head{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .panel__title{ font-size:17px; font-weight:800; }
+  .panel__handle{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--muted); }
+  .task-list{ display:flex; flex-direction:column; gap:8px; }
+  .task{
+    background:var(--floor); border:1px solid var(--border); border-radius:13px; padding:10px 12px;
+  }
+  .task__top{ display:flex; justify-content:space-between; gap:8px; align-items:center; }
+  .task__name{ font-size:13px; font-weight:800; }
+  .task__time{ font-size:11px; font-weight:700; color:var(--accent); white-space:nowrap; }
+  .task__desc{ font-size:12px; color:var(--muted); margin-top:4px; line-height:1.4; }
+
+  .order-box{ border-top:1px dashed var(--border); padding-top:12px; }
+  .order-box label{ display:block; font-size:12px; font-weight:800; margin-bottom:6px; }
+  .order-box textarea{
+    width:100%; min-height:70px; border-radius:12px; border:1px solid var(--border);
+    background:var(--bg); color:var(--ink); padding:10px; font-size:13px; font-family:inherit; resize:vertical;
+  }
+  .btn-row{ display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .btn{
+    border:none; border-radius:11px; padding:10px 14px; font-size:13px; font-weight:700;
+    cursor:pointer; font-family:inherit; background:var(--accent); color:#fff;
+  }
+  .btn--ghost{ background:var(--floor); color:var(--ink); border:1px solid var(--border); }
+  .toast{ font-size:12px; color:var(--ok); font-weight:700; min-height:18px; margin-top:4px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand__icon">ㅁ</div>
+      <div>
+        <div class="brand__title">합동비서실 오피스 맵</div>
+        <div class="brand__sub">뮹 · 경민이 비서 · 경민삼 비서 실시간 협업 공간</div>
+      </div>
+    </div>
+    <div class="status-pill"><span class="dot"></span> 3개 데스크 가동 중</div>
+  </header>
+
+  <main class="layout">
+    <section class="office-wrap">
+      <div class="office-head">
+        <h2>🏢 오피스 플로어</h2>
+        <span>책상을 눌러 업무와 보고를 확인하세요</span>
+      </div>
+
+      <div class="office-map">
+        <button type="button" class="desk desk--left" data-id="km1">
+          <div class="zone-label">📰 뉴스 · 리서치 존</div>
+          <div class="bubble-talk">💬 기가바이트 · 환율 체크 중!</div>
+          <div class="desk__row">
+            <div class="avatar avatar--km1">ㄱ<span class="avatar__dot"></span></div>
+            <div>
+              <div class="desk__name">경민이 님 비서</div>
+              <div class="desk__role">@leegyeongmin595</div>
+            </div>
+          </div>
+          <div class="desk__props">
+            <span class="prop">📺 증시·뉴스</span>
+            <span class="prop">🎮 PS5 감시</span>
+          </div>
+        </button>
+
+        <button type="button" class="desk desk--right" data-id="km3">
+          <div class="zone-label">🖥️ 다나와 수집 존</div>
+          <div class="bubble-talk">💬 내일 09:10 TOP 30 준비!</div>
+          <div class="desk__row">
+            <div class="avatar avatar--km3">ㅅ<span class="avatar__dot"></span></div>
+            <div>
+              <div class="desk__name">경민삼 님 비서</div>
+              <div class="desk__role">@gyeongminsam8</div>
+            </div>
+          </div>
+          <div class="desk__props">
+            <span class="prop">📊 TOP 30</span>
+            <span class="prop">🆕 신제품</span>
+          </div>
+        </button>
+
+        <div class="lounge">
+          <div class="lounge__item">☕ 핸드드립 커피 바</div>
+          <div class="lounge__item">📋 중앙 보고 게시판 (오늘 보고 5건)</div>
+          <div class="lounge__item">🪴 휴게 라운지</div>
+        </div>
+
+        <button type="button" class="desk desk--center active" data-id="myung">
+          <div class="zone-label">🏛️ 중앙 총괄 데스크 (Main Hub)</div>
+          <div class="bubble-talk">💬 일본 항공권 30건 · 자동화 총괄 중!</div>
+          <div class="desk__row">
+            <div class="avatar avatar--myung">ㅁ<span class="avatar__dot"></span></div>
+            <div>
+              <div class="desk__name">뮹 (내 비서 · 총괄)</div>
+              <div class="desk__role">전체 보드 반영 · 결제·자동화 직접 실행</div>
+            </div>
+          </div>
+          <div class="desk__props">
+            <span class="prop">✈️ 항공권 3h</span>
+            <span class="prop">🔍 RRA KC</span>
+            <span class="prop">🎫 상품권</span>
+            <span class="prop">💳 유모바일</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <aside class="panel" id="detailPanel"></aside>
+  </main>
+</div>
+
+<script>
+(function(){
+  var DATA = {
+    myung: {
+      name: "뮹 (내 비서 · 총괄)",
+      handle: "메인 허브 · 전체 권한",
+      last: "12/17 00:10 유모바일 5,000원 납부 (잔액 54,700원) · 12/16 22:11 일본 항공권 30건 반영",
+      tasks: [
+        { name: "해외 항공권 최저가 자동 갱신", time: "3시간마다", desc: "인천→일본(2027-01-15~17) 최저가 30건 보드 갱신" },
+        { name: "RRA KC인증현황 확인", time: "매일 10·17시", desc: "4개 제조사 신규 등록 감시 및 노션·보드 반영" },
+        { name: "상품권 46,500원 이하 특가 감시", time: "10·14·18·22시", desc: "컬쳐랜드·북앤라이프 5만 원권 특가 포착 시 알림" },
+        { name: "U+유모바일 자동납부 · 퀴즈 · 래플", time: "매일", desc: "00:01 5,000원 납부, 공공기관 퀴즈(14시), 컴퓨존 래플(15시)" }
+      ]
+    },
+    km1: {
+      name: "경민이 님 비서",
+      handle: "@leegyeongmin595 · Stranger",
+      last: "12/16 14:39 기가바이트 오후 소식 8건 · 08:40 오전 주요 뉴스·환율 21건 전달",
+      tasks: [
+        { name: "매일 주요 뉴스 + 환율 요약", time: "평일 08:30 / 주말 11:00", desc: "주요 뉴스 20건 내외 + USD/100JPY 매매기준율 전달" },
+        { name: "기가바이트(2376.TW) 소식", time: "매일 10·14시", desc: "주가·3대법인 수급·신제품·규제 뉴스 포착 시 전달" },
+        { name: "PS5 Pro 2TB 정가 재입고 감시", time: "08~22시 (2시간)", desc: "공식 판매처 4곳 1,298,000원 이하 재고 시 즉시 보고" }
+      ]
+    },
+    km3: {
+      name: "경민삼 님 비서",
+      handle: "@gyeongminsam8 · Acquaintance",
+      last: "12/16 19:11 다나와 TOP 30 위임 수락 (12/17 09:10 첫 전달 예정)",
+      tasks: [
+        { name: "다나와 PC부품 TOP 30 순위 전달", time: "매일 09:10 · 15:00", desc: "CPU·MB·GPU·SSD·RAM 1~30위 JSON 전달 (12/17 시작)" },
+        { name: "다나와 MB·VGA 신제품 확인", time: "매일 10·13·17시", desc: "신규 등록 시 즉시 보고 · 무변동 시 금요일 17시 주간 보고" }
+      ]
+    }
+  };
+
+  var current = "myung";
+  var panel = document.getElementById("detailPanel");
+
+  function render(){
+    var d = DATA[current];
+    var tasksHtml = d.tasks.map(function(t){
+      return '<div class="task"><div class="task__top"><span class="task__name">' + t.name + '</span><span class="task__time">' + t.time + '</span></div><div class="task__desc">' + t.desc + '</div></div>';
+    }).join("");
+
+    panel.innerHTML =
+      '<div class="panel__head"><div><div class="panel__title">' + d.name + '</div><div class="panel__handle">' + d.handle + '</div></div></div>' +
+      '<div style="font-size:12px;color:var(--muted);line-height:1.45;">최근 보고 · ' + d.last + '</div>' +
+      '<div class="task-list">' + tasksHtml + '</div>' +
+      '<div class="order-box">' +
+        '<label for="cmdInput">' + d.name + '에게 보낼 지시문 작성</label>' +
+        '<textarea id="cmdInput" placeholder="예: 오늘 오후에 코스트코 할인 품목도 같이 확인해 달라고 해 줘"></textarea>' +
+        '<div class="btn-row">' +
+          '<button type="button" class="btn" id="copyBtn">지시문 복사해서 피클에 보내기</button>' +
+        '</div>' +
+        '<div class="toast" id="toastMsg"></div>' +
+      '</div>';
+
+    document.getElementById("copyBtn").addEventListener("click", function(){
+      var txt = (document.getElementById("cmdInput").value || "").trim();
+      var full = "[" + d.name + " 지시] " + (txt || "현재 진행 상황 확인해 줘");
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(full).then(function(){
+          document.getElementById("toastMsg").textContent = "복사됐어요! 피클 채팅창에 붙여넣기 하시면 바로 실행할게요.";
+        });
+      } else {
+        document.getElementById("toastMsg").textContent = full;
+      }
+    });
+  }
+
+  document.querySelectorAll(".desk").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".desk").forEach(function(x){ x.classList.remove("active"); });
+      btn.classList.add("active");
+      current = btn.getAttribute("data-id");
+      render();
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
